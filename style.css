@@ -231,3 +231,62 @@ td:has(> .nilai-input){padding:5px 4px}
   header.top .titles h1{font-size:14px}
   .toast{bottom:88px}
 }
+
+
+/* ============================ BEL SEKOLAH ============================ */
+.bel-hero{
+  text-align:center; color:#fff; border:none;
+  background:linear-gradient(135deg,var(--primary) 0%,#6d28d9 60%,var(--primary-dark) 100%);
+  box-shadow:var(--shadow-lg);
+}
+.bel-clock{font-family:'Plus Jakarta Sans','Inter',sans-serif;font-weight:800;font-size:clamp(40px,12vw,64px);
+  letter-spacing:2px;line-height:1.1;font-variant-numeric:tabular-nums}
+.bel-date{opacity:.85;font-size:13px;margin-top:2px}
+.bel-next{margin:14px auto 0;max-width:460px;padding:10px 14px;border-radius:12px;
+  background:rgba(255,255,255,.16);font-size:13.5px;font-weight:600}
+.bel-next small{display:block;font-weight:400;opacity:.85;margin-top:2px}
+.bel-audio-status{margin:10px auto 0;display:inline-block;padding:6px 12px;border-radius:99px;font-size:12px;font-weight:600;
+  background:rgba(245,158,11,.25);color:#fff}
+.bel-audio-status.ok{background:rgba(16,185,129,.30)}
+.bel-hero.ringing .bel-clock{animation:belShake .5s ease-in-out infinite}
+@keyframes belShake{0%,100%{transform:rotate(0)}25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
+
+.bel-setting{display:flex;align-items:center;justify-content:space-between;gap:14px;
+  padding:12px 0;border-bottom:1px solid var(--line)}
+.bel-setting:last-of-type{border-bottom:none}
+.bel-setting b{display:block;font-size:13.5px}
+.bel-range{width:min(220px,45%);accent-color:var(--primary)}
+.switch{position:relative;display:inline-block;width:48px;height:28px;flex:none}
+.switch input{opacity:0;width:0;height:0;position:absolute}
+.switch .slider{position:absolute;inset:0;background:#d1d5db;border-radius:99px;cursor:pointer;transition:.2s}
+.switch .slider::before{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;background:#fff;
+  border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.switch input:checked + .slider{background:var(--green)}
+.switch input:checked + .slider::before{transform:translateX(20px)}
+.switch input:focus-visible + .slider{outline:2px solid var(--primary);outline-offset:2px}
+
+.bel-days{display:flex;gap:6px;flex-wrap:wrap}
+.bel-day{min-width:46px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:#fff;
+  font-weight:700;font-size:12.5px;color:var(--muted);cursor:pointer;transition:.15s}
+.bel-day.on{background:var(--primary);border-color:var(--primary);color:#fff}
+
+.bel-list{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.bel-row{display:grid;grid-template-columns:auto 1fr 120px 1.2fr auto auto;gap:8px;align-items:center;
+  padding:10px 12px;background:#f7f7fd;border:1px solid var(--line);border-radius:var(--radius-sm)}
+.bel-row.off{opacity:.55}
+.bel-row input[type=text],.bel-row input[type=time],.bel-row select{width:100%;min-width:0}
+.bel-row .btn{padding:8px 11px}
+@media(max-width:680px){
+  .bel-row{grid-template-columns:auto 1fr auto auto;grid-template-areas:"sw label play del" "time time sound sound" "ann ann ann ann"}
+  .bel-row .r-ann{grid-area:ann}
+  .bel-row .r-sw{grid-area:sw}.bel-row .r-label{grid-area:label}.bel-row .r-time{grid-area:time}
+  .bel-row .r-sound{grid-area:sound}.bel-row .r-play{grid-area:play}.bel-row .r-del{grid-area:del}
+}
+.bel-row .r-ann{grid-column:1/-1;display:flex;flex-direction:column;gap:6px}
+.bel-row .r-ann-head{font-size:12.5px;font-weight:600;color:var(--primary-dark);display:flex;align-items:center;gap:8px;cursor:pointer}
+.bel-row .r-ann-head input{width:auto}
+.bel-row .r-text{width:100%;resize:vertical;font-size:13px}
+.bel-manual{display:flex;gap:8px;flex-wrap:wrap}
+.bel-log{list-style:none;margin:6px 0 0;padding:0;font-size:12.5px;color:var(--muted)}
+.bel-log li{padding:6px 0;border-bottom:1px dashed var(--line)}
+.bel-log li b{color:var(--ink)}

@@ -52,6 +52,7 @@
   <button class="tab" data-page="jurnal">📔 Jurnal Harian</button>
   <button class="tab" data-page="nilai">📝 Daftar Nilai</button>
   <button class="tab" data-page="rekap">📊 Rekap &amp; Cetak</button>
+  <button class="tab" data-page="bel">🔔 Bel Sekolah</button>
   <button class="tab" data-page="backup">☁️ Google Drive</button>
 </nav>
 
@@ -408,6 +409,72 @@
     </div>
   </section>
 
+  <!-- ===================== PAGE: BEL SEKOLAH ===================== -->
+  <section id="bel" class="page">
+    <div class="card bel-hero">
+      <div class="bel-clock" id="belClock">--:--:--</div>
+      <div class="bel-date" id="belDate"></div>
+      <div class="bel-next" id="belNext">Memuat jadwal...</div>
+      <div class="bel-audio-status" id="belAudioStatus" role="status">🔇 Audio belum aktif — ketuk di mana saja pada halaman ini</div>
+    </div>
+
+    <div class="card">
+      <h2>Pengaturan Bel Otomatis</h2>
+      <p class="muted">Bel berbunyi otomatis sesuai jadwal selama halaman aplikasi ini <b>terbuka</b> di perangkat (laptop/HP/komputer sekolah). Pengaturan tersimpan di perangkat ini.</p>
+
+      <div class="bel-setting">
+        <div>
+          <b>Bel Otomatis</b>
+          <span class="small-muted">Nyalakan / matikan semua jadwal sekaligus</span>
+        </div>
+        <label class="switch"><input type="checkbox" id="belMaster"><span class="slider"></span></label>
+      </div>
+
+      <div class="bel-setting">
+        <div>
+          <b>Volume</b>
+          <span class="small-muted" id="belVolLabel">90%</span>
+        </div>
+        <input type="range" id="belVolume" min="0" max="100" step="5" value="90" class="bel-range">
+      </div>
+
+      <div class="bel-setting">
+        <div>
+          <b>Jaga Layar Tetap Menyala</b>
+          <span class="small-muted">Agar HP/laptop tidak tidur dan bel tetap bunyi tepat waktu</span>
+        </div>
+        <label class="switch"><input type="checkbox" id="belWake"><span class="slider"></span></label>
+      </div>
+
+      <p class="small-muted" id="belVoiceStatus" style="margin:10px 0 0">Memuat suara pengumuman...</p>
+
+      <label class="field-label" style="margin-top:14px">Hari Bel Aktif</label>
+      <div class="bel-days" id="belDays"></div>
+    </div>
+
+    <div class="card">
+      <div class="row between">
+        <h2>Jadwal Bel</h2>
+        <button class="btn gold sm" id="belTambah" type="button">+ Tambah Jadwal</button>
+      </div>
+      <div id="belJadwalList" class="bel-list"></div>
+      <div class="row" style="margin-top:12px;justify-content:flex-end">
+        <button class="btn secondary sm" id="belReset" type="button">↺ Kembalikan Jadwal Bawaan</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Bunyikan Bel Manual</h2>
+      <p class="muted">Membunyikan bel + pengumuman di luar jadwal, atau untuk tes. Satu tombol untuk tiap jadwal.</p>
+      <div class="bel-manual" id="belManual"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn danger sm" id="belStop" type="button">⏹ Hentikan Bel</button>
+      </div>
+      <label class="field-label" style="margin-top:16px">Riwayat Bel Terakhir</label>
+      <ul class="bel-log" id="belLog"></ul>
+    </div>
+  </section>
+
   <!-- ===================== PAGE: BACKUP (Google Drive) ===================== -->
   <section id="backup" class="page">
     <div class="card">
@@ -444,5 +511,6 @@
 </div>
 
 <script type="module" src="app.js"></script>
+<script type="module" src="bel.js"></script>
 </body>
 </html>
