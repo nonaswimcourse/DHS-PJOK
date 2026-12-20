@@ -18,6 +18,12 @@ const SOUNDS = {
   pulang:    { label: 'Lofi Pulang',              file: 'audio/bel-pulang.mp3' },
   klasik:    { label: 'Ding Dong Klasik',         file: 'audio/bel-klasik.mp3' },
 };
+// Rekaman cadangan (dipakai jika suara perangkat tidak berbunyi / tidak ada suara Indonesia)
+const REKAMAN = {
+  masuk: 'audio/pengumuman-masuk.mp3',
+  istirahat: 'audio/pengumuman-istirahat.mp3',
+  pulang: 'audio/pengumuman-pulang.mp3',
+};
 const HARI = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 const HARI_PANJANG = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 const BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
@@ -27,6 +33,8 @@ const TEKS = {
   ist: 'Perhatian, perhatian. Bel tanda istirahat telah berbunyi. Siswa dipersilakan beristirahat dengan tertib, jaga kebersihan, dan jangan lupa berdoa sebelum makan. Terima kasih.',
   pulang: 'Perhatian, perhatian. Bel tanda pulang telah berbunyi. Siswa dimohon merapikan perlengkapan, berdoa, lalu pulang dengan tertib. Hati-hati di jalan. Terima kasih.',
 };
+
+const recFor = (teks) => (teks === TEKS.masuk ? 'masuk' : teks === TEKS.ist ? 'istirahat' : teks === TEKS.pulang ? 'pulang' : '');
 
 function defaultState() {
   return {
@@ -54,7 +62,7 @@ function saveJSON(key, val) {
 let state = Object.assign(defaultState(), loadJSON(LS_KEY, {}));
 if (!Array.isArray(state.jadwal)) state.jadwal = defaultState().jadwal;
 if (!Array.isArray(state.hari)) state.hari = defaultState().hari;
-state.jadwal.forEach((it) => { if (typeof it.bicara !== 'boolean') it.bicara = false; if (typeof it.teks !== 'string') it.teks = ''; });
+state.jadwal.forEach((it) => { if (it.rekaman === undefined) it.rekaman = recFor(it.teks); if (typeof it.bicara !== 'boolean') it.bicara = false; if (typeof it.teks !== 'string') it.teks = ''; });
 const persist = () => saveJSON(LS_KEY, state);
 
 const $ = (id) => document.getElementById(id);
@@ -77,18 +85,19 @@ const loading = {};   // key -> Promise
 let current = null;   // { src, ending }
 
 function loadSound(key) {
-  if (!ctx || !SOUNDS[key]) return Promise.reject(new Error('Suara tidak tersedia'));
+  const file = (SOUNDS[key] && SOUNDS[key].file) || REKAMAN[key];
+  if (!ctx || !file) return Promise.reject(new Error('Suara tidak tersedia'));
   if (buffers[key]) return Promise.resolve(buffers[key]);
   if (!loading[key]) {
-    loading[key] = fetch(SOUNDS[key].file)
-      .then((r) => { if (!r.ok) throw new Error('File ' + SOUNDS[key].file + ' tidak ditemukan'); return r.arrayBuffer(); })
+    loading[key] = fetch(file)
+      .then((r) => { if (!r.ok) throw new Error('File ' + file + ' tidak ditemukan'); return r.arrayBuffer(); })
       .then((ab) => new Promise((res, rej) => ctx.decodeAudioData(ab, res, rej)))
       .then((buf) => (buffers[key] = buf))
       .catch((e) => { delete loading[key]; throw e; });
   }
   return loading[key];
 }
-const preloadAll = () => Object.keys(SOUNDS).forEach((k) => loadSound(k).catch(() => {}));
+const preloadAll = () => [...Object.keys(SOUNDS), ...Object.keys(REKAMAN)].forEach((k) => loadSound(k).catch(() => {}));
 
 function audioReady() { return !!ctx && ctx.state === 'running'; }
 
@@ -116,28 +125,58 @@ if (ctx) ctx.addEventListener('statechange', updateAudioStatus);
 /* ---- Suara pengumuman (text-to-speech bahasa Indonesia, bawaan peramban) ---- */
 const synth = 'speechSynthesis' in window ? window.speechSynthesis : null;
 let idVoice = null;
+const isId = (v) => /^(id|in)([-_]|$)/i.test(v.lang) || /indonesia/i.test(v.name);
 function pickVoice() {
   if (!synth) return;
   const vs = synth.getVoices();
-  const ids = vs.filter((v) => /^id([-_]|$)/i.test(v.lang) || /indonesia/i.test(v.name));
-  idVoice = ids.find((v) => /google|online|natural/i.test(v.name)) || ids[0] || null;
+  const ids = vs.filter(isId);
+  const saved = state.voice && ids.find((v) => v.name === state.voice);
+  idVoice = saved || ids.find((v) => /google|online|natural/i.test(v.name)) || ids[0] || null;
   const el = $('belVoiceStatus');
+  const sel = $('belVoice');
+  if (sel) {
+    sel.innerHTML = ids.map((v) => `<option value="${esc(v.name)}"${idVoice && v.name === idVoice.name ? ' selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('');
+    sel.hidden = ids.length < 2;
+  }
   if (el) el.textContent = !synth ? 'Peramban tidak mendukung suara pengumuman'
-    : idVoice ? `Suara pengumuman: ${idVoice.name}`
-    : vs.length ? 'Suara bahasa Indonesia belum terpasang di perangkat ini (pengumuman dilewati, hanya bel)' : 'Memuat suara pengumuman...';
+    : idVoice ? `Suara pengumuman (Bahasa Indonesia): ${idVoice.name}`
+    : vs.length ? 'Suara bahasa Indonesia belum terpasang di perangkat ini, jadi pengumuman dilewati (hanya bel). Hindari suara Inggris agar tidak salah ucap.' : 'Memuat suara pengumuman...';
 }
 if (synth) { pickVoice(); synth.addEventListener?.('voiceschanged', pickVoice); }
 
+// Hasil: 'ok' (terdengar) | 'silent' (tidak mulai bersuara) | 'error' | 'none' (tidak ada suara Indonesia)
+let curUtter = null; // simpan referensi agar tidak dibuang garbage collector (bug Chrome)
 function speak(text) {
   return new Promise((resolve) => {
-    if (!synth || !text || !idVoice) return resolve(false);
-    synth.cancel();
+    if (!synth || !text || !idVoice) return resolve('none');
+    try { if (synth.speaking || synth.pending) synth.cancel(); if (synth.paused) synth.resume(); } catch { /* */ }
     const u = new SpeechSynthesisUtterance(text);
-    u.voice = idVoice; u.lang = idVoice.lang || 'id-ID';
+    curUtter = u;
+    u.voice = idVoice; u.lang = idVoice.lang;
     u.rate = 0.92; u.pitch = 1.05; u.volume = Math.max(0.1, state.volume / 100);
-    u.onend = () => resolve(true); u.onerror = () => resolve(false);
-    synth.speak(u);
+    let started = false, done = false, t1, t2;
+    const finish = (r) => { if (done) return; done = true; clearTimeout(t1); clearTimeout(t2); resolve(r); };
+    u.onstart = () => { started = true; };
+    u.onend = () => finish(started ? 'ok' : 'silent');
+    u.onerror = () => finish('error');
+    t1 = setTimeout(() => { if (!started) { try { synth.cancel(); } catch { /* */ } finish('silent'); } }, 3500);
+    t2 = setTimeout(() => finish(started ? 'ok' : 'silent'), 45000);
+    setTimeout(() => { try { synth.speak(u); } catch { finish('error'); } }, 80);
   });
+}
+
+// Putar rekaman cadangan lewat Web Audio (memakai izin audio yang sama dengan bel).
+async function playRec(key, token) {
+  if (!audioReady()) return false;
+  let buf;
+  try { buf = await loadSound(key); } catch { return false; }
+  if (token !== ringToken) return false;
+  const src = ctx.createBufferSource();
+  src.buffer = buf; src.connect(gain);
+  current = { src };
+  await new Promise((res) => { src.onended = res; src.start(); });
+  if (current && current.src === src) current = null;
+  return true;
 }
 
 let ringToken = 0;
@@ -182,9 +221,16 @@ async function ringItem(it) {
       if (token !== ringToken) return; // dihentikan / bel lain mulai
       const hero = $('bel')?.querySelector('.bel-hero');
       hero?.classList.add('ringing');
-      const ok = await speak(it.teks);
+      let res = await speak(it.teks);
+      if (res !== 'ok' && token === ringToken) {
+        if (it.rekaman && REKAMAN[it.rekaman]) {
+          const ok = await playRec(it.rekaman, token);
+          addLog(`${it.label}: suara perangkat tidak terdengar, memakai rekaman cadangan${ok ? '' : ' (gagal diputar)'}`);
+        } else {
+          addLog(`${it.label}: suara pengumuman tidak terdengar (suara Indonesia belum tersedia di perangkat)`);
+        }
+      }
       hero?.classList.remove('ringing');
-      if (!ok && token === ringToken && !idVoice) addLog(`${it.label}: suara pengumuman tidak tersedia di perangkat ini`);
     });
   }
   return true;
@@ -198,6 +244,10 @@ function addLog(text) {
   logs = logs.slice(0, 15);
   saveJSON(LS_LOG, logs);
   renderLog();
+}
+function clearLog() {
+  if (logs.length && !confirm('Hapus semua riwayat bel?')) return;
+  logs = []; saveJSON(LS_LOG, logs); renderLog();
 }
 function renderLog() {
   const ul = $('belLog'); if (!ul) return;
@@ -340,7 +390,7 @@ function renderJadwal() {
     });
     q('.r-sound').addEventListener('change', (e) => { it.suara = e.target.value; persist(); say('Suara tersimpan'); });
     q('.r-talk').addEventListener('change', (e) => { it.bicara = e.target.checked; q('.r-text').disabled = !it.bicara; persist(); });
-    q('.r-text').addEventListener('change', (e) => { it.teks = e.target.value.trim(); persist(); say('Teks pengumuman tersimpan'); });
+    q('.r-text').addEventListener('change', (e) => { it.teks = e.target.value.trim(); it.rekaman = recFor(it.teks); persist(); say('Teks pengumuman tersimpan'); });
     q('.r-play').addEventListener('click', async () => { if (!(await ringItem(it))) say('Ketuk layar dulu untuk mengaktifkan audio, lalu coba lagi'); });
     q('.r-del').addEventListener('click', () => {
       if (!confirm(`Hapus jadwal "${it.label}"?`)) return;
@@ -389,12 +439,19 @@ function bindControls() {
   });
   $('belVolume').addEventListener('change', persist);
 
+  $('belVoice')?.addEventListener('change', (e) => { state.voice = e.target.value; persist(); pickVoice(); });
+  $('belVoiceTest')?.addEventListener('click', async () => {
+    if (ctx && ctx.state !== 'running') { try { await ctx.resume(); } catch { /* */ } }
+    pickVoice();
+    const res = await speak('Perhatian, perhatian. Bel tanda masuk telah berbunyi. Terima kasih.');
+    if (res !== 'ok') { say('Suara perangkat tidak berbunyi, memutar rekaman cadangan'); stopBell(); const tk = ++ringToken; await playRec('masuk', tk); }
+  });
   $('belWake').checked = state.jaga;
   $('belWake').addEventListener('change', (e) => { state.jaga = e.target.checked; persist(); setWake(state.jaga); });
   if (state.jaga) setWake(true);
 
   $('belTambah').addEventListener('click', () => {
-    state.jadwal.push({ id: 'b' + Date.now().toString(36), label: 'Bel Baru', jam: '08:00', suara: 'sekolah', on: true, bicara: false, teks: '' });
+    state.jadwal.push({ id: 'b' + Date.now().toString(36), label: 'Bel Baru', jam: '08:00', suara: 'sekolah', on: true, bicara: false, teks: '', rekaman: '' });
     persist(); renderJadwal(); renderClock();
   });
   $('belReset').addEventListener('click', () => {
@@ -402,6 +459,7 @@ function bindControls() {
     state.jadwal = defaultState().jadwal; persist(); renderJadwal(); renderClock(); say('Jadwal dikembalikan ke bawaan');
   });
   $('belStop').addEventListener('click', stopBell);
+  $('belLogClear')?.addEventListener('click', clearLog);
 }
 
 bindControls();

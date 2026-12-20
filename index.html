@@ -447,6 +447,10 @@
       </div>
 
       <p class="small-muted" id="belVoiceStatus" style="margin:10px 0 0">Memuat suara pengumuman...</p>
+      <div class="row" style="margin-top:6px;gap:8px">
+        <select id="belVoice" hidden style="flex:1;min-width:0"></select>
+        <button class="btn secondary sm" id="belVoiceTest" type="button">🗣 Tes Suara Pengumuman</button>
+      </div>
 
       <label class="field-label" style="margin-top:14px">Hari Bel Aktif</label>
       <div class="bel-days" id="belDays"></div>
@@ -470,7 +474,10 @@
       <div class="row" style="margin-top:10px">
         <button class="btn danger sm" id="belStop" type="button">⏹ Hentikan Bel</button>
       </div>
-      <label class="field-label" style="margin-top:16px">Riwayat Bel Terakhir</label>
+      <div class="row between" style="margin-top:16px;align-items:center">
+        <label class="field-label" style="margin:0">Riwayat Bel Terakhir</label>
+        <button class="btn secondary sm" id="belLogClear" type="button">🗑 Hapus Riwayat</button>
+      </div>
       <ul class="bel-log" id="belLog"></ul>
     </div>
   </section>
