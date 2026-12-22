@@ -30,7 +30,7 @@ const SOUNDS = {
   'akhir-pekan': { label: 'Akhir Pekan, Masuk Senin (IND-ENG)', file: 'audio/akhir-pekan.mp3' },
   'raya':        { label: 'Persiapan + Lagu Indonesia Raya',    parts: ['raya-persiapan', 'raya-lagu'] },
   'raya-persiapan': { hidden: true, file: 'audio/indonesia-raya-persiapan.mp3' },
-  'raya-lagu':      { hidden: true, file: 'audio/indonesia-raya-lagu.mp3', stream: true }, // ±4,5 menit: di-streaming agar hemat memori
+  'raya-lagu':      { hidden: true, file: 'audio/indonesia-raya-instrumental.mp3', stream: true }, // instrumental ±1 menit 48 detik
 };
 const GAP_MS = 1500; // jeda antara persiapan dan lagu
 // Rekaman cadangan (dipakai jika suara perangkat tidak berbunyi / tidak ada suara Indonesia)
